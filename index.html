@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>QR Code Generator</title>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f3f4f6;
+      font-family: Arial, sans-serif;
+      color: #111827;
+    }
+
+    .app {
+      width: min(420px, 90%);
+      background: white;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin-top: 0;
+      margin-bottom: 24px;
+      text-align: center;
+      color: #6b7280;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #111827;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #111827;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #374151;
+    }
+
+    #downloadButton {
+      display: none;
+      background: #2563eb;
+    }
+
+    #downloadButton:hover {
+      background: #1d4ed8;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin-top: 28px;
+    }
+
+    .error {
+      min-height: 20px;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #dc2626;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="app">
+    <h1>QR Code Generator</h1>
+    <p class="subtitle">Enter a URL to create a QR code.</p>
+
+    <label for="urlInput">URL</label>
+
+    <input
+      id="urlInput"
+      type="url"
+      placeholder="https://example.com"
+      autocomplete="url"
+    />
+
+    <div id="error" class="error"></div>
+
+    <button id="generateButton">
+      Generate QR Code
+    </button>
+
+    <div id="qrcode"></div>
+
+    <button id="downloadButton">
+      Download PNG
+    </button>
+  </main>
+
+
+  <script>
+    const urlInput = document.getElementById("urlInput");
+    const generateButton = document.getElementById("generateButton");
+    const downloadButton = document.getElementById("downloadButton");
+    const qrContainer = document.getElementById("qrcode");
+    const errorElement = document.getElementById("error");
+
+
+    function normalizeUrl(value) {
+      value = value.trim();
+
+      if (
+        !value.startsWith("http://") &&
+        !value.startsWith("https://")
+      ) {
+        value = "https://" + value;
+      }
+
+      return value;
+    }
+
+
+    function isValidUrl(value) {
+      try {
+        const url = new URL(value);
+
+        return (
+          url.protocol === "http:" ||
+          url.protocol === "https:"
+        );
+      } catch {
+        return false;
+      }
+    }
+
+
+    function generateQRCode() {
+      errorElement.textContent = "";
+      downloadButton.style.display = "none";
+
+      let url = normalizeUrl(urlInput.value);
+
+      if (!urlInput.value.trim()) {
+        errorElement.textContent = "Please enter a URL.";
+        return;
+      }
+
+      if (!isValidUrl(url)) {
+        errorElement.textContent = "Please enter a valid URL.";
+        return;
+      }
+
+      // Update the input with the normalized URL
+      urlInput.value = url;
+
+      // Remove previous QR code
+      qrContainer.innerHTML = "";
+
+      new QRCode(qrContainer, {
+        text: url,
+        width: 220,
+        height: 220,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      downloadButton.style.display = "block";
+    }
+
+
+    function downloadQRCode() {
+      const canvas = qrContainer.querySelector("canvas");
+      const image = qrContainer.querySelector("img");
+
+      let imageUrl;
+
+      if (canvas) {
+        imageUrl = canvas.toDataURL("image/png");
+      } else if (image) {
+        imageUrl = image.src;
+      } else {
+        return;
+      }
+
+      const link = document.createElement("a");
+
+      link.href = imageUrl;
+      link.download = "qr-code.png";
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+
+    generateButton.addEventListener("click", generateQRCode);
+
+    downloadButton.addEventListener("click", downloadQRCode);
+
+
+    // Generate when Enter is pressed
+    urlInput.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        generateQRCode();
+      }
+    });
+  </script>
+
+</body>
+</html>
